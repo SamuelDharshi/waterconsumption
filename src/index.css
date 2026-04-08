@@ -1,0 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Space Mono", monospace;
+  
+  --color-neo-yellow: #FFD100;
+  --color-neo-blue: #3B82F6;
+  --color-neo-green: #22C55E;
+  --color-neo-red: #EF4444;
+  --color-neo-pink: #F472B6;
+  
+  --shadow-neo: 4px 4px 0px 0px rgba(0, 0, 0, 1);
+  --shadow-neo-lg: 8px 8px 0px 0px rgba(0, 0, 0, 1);
+}
+
+@layer base {
+  body {
+    @apply font-sans bg-[#F3F4F6] text-black;
+  }
+  
+  .neo-border {
+    @apply border-4 border-black;
+  }
+  
+  .neo-shadow {
+    @apply shadow-[4px_4px_0px_0px_rgba(0,0,0,1)];
+  }
+
+  .neo-shadow-lg {
+    @apply shadow-[8px_8px_0px_0px_rgba(0,0,0,1)];
+  }
+  
+  .neo-button {
+    @apply neo-border neo-shadow bg-neo-blue text-white font-black px-4 py-2 active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-all;
+  }
+
+  .neo-card {
+    @apply neo-border neo-shadow bg-white p-6;
+  }
+}
