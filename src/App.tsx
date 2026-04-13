@@ -128,6 +128,7 @@ const NEO_INPUT = `bg-white ${NEO_BORDER} p-3 font-mono outline-none focus:bg-[#
 // --- Components ---
 
 export default function App() {
+  const [user, setUser] = useState<'admin' | 'user' | null>(null);
   const [activeTab, setActiveTab] = useState<'Dashboard' | 'Supply' | 'Usage' | 'Alerts' | 'Reports' | 'Tips'>('Dashboard');
   const [supplyLogs, setSupplyLogs] = useState<SupplyLog[]>(INITIAL_SUPPLY);
   const [usageLogs, setUsageLogs] = useState<UsageLog[]>(INITIAL_USAGE);
@@ -286,12 +287,12 @@ export default function App() {
   );
 
   const StatCard = ({ title, value, unit, color, icon: Icon, warning }: any) => (
-    <div className={`${NEO_CARD} border-l-[12px]`} style={{ borderLeftColor: color }}>
+    <div className={`${NEO_CARD} border-l-[12px] flex flex-col h-full`} style={{ borderLeftColor: color }}>
       <div className="flex justify-between items-start mb-2">
         <span className="font-bold uppercase text-[10px] tracking-tighter opacity-70">{title}</span>
         <Icon size={18} className={warning ? 'text-[#FF3B3B]' : ''} />
       </div>
-      <div className="flex items-baseline gap-1">
+      <div className="flex items-baseline gap-1 mt-auto">
         <span className="text-3xl font-mono font-bold">{value}</span>
         <span className="text-sm font-bold uppercase">{unit}</span>
       </div>
@@ -304,6 +305,76 @@ export default function App() {
     </div>
   );
 
+  const Login = () => {
+    const [username, setUsername] = useState('');
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+
+    const handleLogin = (e: React.FormEvent) => {
+      e.preventDefault();
+      if (username === 'admin' && password === 'admin123') {
+        setUser('admin');
+        setError('');
+      } else if (username === 'user' && password === 'user123') {
+        setUser('user');
+        setError('');
+      } else {
+        setError('Invalid credentials. Try admin/admin123 or user/user123');
+      }
+    };
+
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6 bg-[#FFFBF0]">
+        <div className={`${NEO_CARD} w-full max-w-md space-y-8`}>
+          <div className="text-center">
+            <div className="inline-block bg-black p-3 mb-4">
+              <Droplets className="text-[#00C2FF]" size={40} />
+            </div>
+            <h1 className="text-4xl font-bold tracking-tighter uppercase italic">AquaTrack</h1>
+            <p className="text-xs font-mono font-bold uppercase opacity-60">Login to your dashboard</p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-6">
+            <div className="space-y-2">
+              <label className="font-bold uppercase text-xs">Username</label>
+              <input 
+                type="text" 
+                value={username} 
+                onChange={e => setUsername(e.target.value)}
+                className={`${NEO_INPUT} w-full`} 
+                placeholder="admin or user"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="font-bold uppercase text-xs">Password</label>
+              <input 
+                type="password" 
+                value={password} 
+                onChange={e => setPassword(e.target.value)}
+                className={`${NEO_INPUT} w-full`} 
+                placeholder="••••••••"
+              />
+            </div>
+
+            {error && (
+              <div className="bg-[#FF3B3B] text-white p-3 border-2 border-black font-bold text-xs uppercase">
+                {error}
+              </div>
+            )}
+
+            <button type="submit" className={`${NEO_BUTTON} w-full bg-[#FFE500]`}>
+              Sign In
+            </button>
+          </form>
+
+          <div className="pt-4 border-t-4 border-black text-[10px] font-mono font-bold uppercase opacity-60 text-center">
+            Demo: admin/admin123 • user/user123
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const Dashboard = () => {
     const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
     const tipOfDay = tips[dayOfYear % tips.length];
@@ -312,9 +383,19 @@ export default function App() {
       <div className="space-y-8">
         {/* Stats Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <StatCard title="Today's Supply" value={todaySupply} unit="L" color="#00C2FF" icon={Waves} />
-          <StatCard title="Total Consumed" value={todayConsumed} unit="L" color="#FFE500" icon={Droplets} />
-          <StatCard title="Unaccounted" value={unaccounted} unit="L" color={unaccounted > 80 ? "#FF3B3B" : "#00E57A"} icon={AlertTriangle} warning={unaccounted > 80} />
+          {user === 'admin' && (
+            <>
+              <StatCard title="Today's Supply" value={todaySupply} unit="L" color="#00C2FF" icon={Waves} />
+              <StatCard title="Total Consumed" value={todayConsumed} unit="L" color="#FFE500" icon={Droplets} />
+              <StatCard title="Unaccounted" value={unaccounted} unit="L" color={unaccounted > 80 ? "#FF3B3B" : "#00E57A"} icon={AlertTriangle} warning={unaccounted > 80} />
+            </>
+          )}
+          {user === 'user' && (
+            <>
+              <StatCard title="Today's Usage" value={todayConsumed} unit="L" color="#FFE500" icon={Droplets} />
+              <StatCard title="Usage Status" value={todayConsumed > dailyGoal ? 'Over' : 'Under'} unit="" color={todayConsumed > dailyGoal ? "#FF3B3B" : "#00E57A"} icon={Activity} />
+            </>
+          )}
           <StatCard title="Daily Goal" value={dailyGoal} unit="L" color={todayConsumed > dailyGoal ? "#FF3B3B" : "#00E57A"} icon={Target} />
         </div>
 
@@ -337,12 +418,14 @@ export default function App() {
                       <span className="text-xs opacity-80 font-mono">{new Date(alert.timestamp).toLocaleTimeString()}</span>
                     </div>
                   </div>
-                  <button 
-                    onClick={() => resolveAlert(alert.id)}
-                    className="bg-white text-black border-2 border-black px-4 py-2 font-bold uppercase text-xs active:translate-x-[1px] active:translate-y-[1px] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:shadow-none"
-                  >
-                    Mark Resolved ✓
-                  </button>
+                  {user === 'admin' && (
+                    <button 
+                      onClick={() => resolveAlert(alert.id)}
+                      className="bg-white text-black border-2 border-black px-4 py-2 font-bold uppercase text-xs active:translate-x-[1px] active:translate-y-[1px] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:shadow-none"
+                    >
+                      Mark Resolved ✓
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
@@ -371,22 +454,24 @@ export default function App() {
 
         {/* Quick Links / Recent */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <div className={NEO_CARD}>
-            <h2 className="text-xl font-bold uppercase mb-4 border-b-4 border-black pb-2">Recent Supply</h2>
-            <div className="space-y-3">
-              {supplyLogs.slice(0, 3).map(log => (
-                <div key={log.id} className="flex justify-between items-center p-3 border-2 border-black bg-[#FFFBF0]">
-                  <div>
-                    <p className="font-bold text-sm">{log.source}</p>
-                    <span className="text-[10px] font-mono opacity-60">{log.date}</span>
+          {user === 'admin' && (
+            <div className={NEO_CARD}>
+              <h2 className="text-xl font-bold uppercase mb-4 border-b-4 border-black pb-2">Recent Supply</h2>
+              <div className="space-y-3">
+                {supplyLogs.slice(0, 3).map(log => (
+                  <div key={log.id} className="flex justify-between items-center p-3 border-2 border-black bg-[#FFFBF0]">
+                    <div>
+                      <p className="font-bold text-sm">{log.source}</p>
+                      <span className="text-[10px] font-mono opacity-60">{log.date}</span>
+                    </div>
+                    <span className="font-mono font-bold text-lg">{log.liters}L</span>
                   </div>
-                  <span className="font-mono font-bold text-lg">{log.liters}L</span>
-                </div>
-              ))}
-              <button onClick={() => setActiveTab('Supply')} className="w-full text-center font-bold text-xs uppercase underline mt-2">View All Supply Logs</button>
+                ))}
+                <button onClick={() => setActiveTab('Supply')} className="w-full text-center font-bold text-xs uppercase underline mt-2">View All Supply Logs</button>
+              </div>
             </div>
-          </div>
-          <div className={NEO_CARD}>
+          )}
+          <div className={`${NEO_CARD} ${user !== 'admin' ? 'lg:col-span-2' : ''}`}>
             <h2 className="text-xl font-bold uppercase mb-4 border-b-4 border-black pb-2">Recent Usage</h2>
             <div className="space-y-3">
               {usageLogs.slice(0, 3).map(log => (
@@ -774,6 +859,8 @@ export default function App() {
     </div>
   );
 
+  if (!user) return <Login />;
+
   return (
     <div className="min-h-screen bg-[#FFFBF0] text-black font-['Space_Grotesk'] selection:bg-[#FFE500]">
       {/* Sticky Navbar */}
@@ -789,33 +876,51 @@ export default function App() {
         </div>
         
         {/* Desktop Nav Actions */}
-        <div className="hidden lg:flex gap-4">
+        <div className="hidden lg:flex gap-4 items-center">
           <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase bg-black text-white px-3 py-1">
             <Calendar size={14} />
             <span>{new Date().toLocaleDateString(undefined, { dateStyle: 'full' })}</span>
           </div>
+          <div className="flex items-center gap-2 font-bold uppercase text-[10px] bg-[#FFE500] border-2 border-black px-3 py-1">
+            <Activity size={14} />
+            <span>{user}</span>
+          </div>
+          <button 
+            onClick={() => setUser(null)}
+            className="font-bold uppercase text-[10px] border-2 border-black px-3 py-1 hover:bg-black hover:text-white transition-colors"
+          >
+            Logout
+          </button>
         </div>
 
         {/* Mobile Menu Toggle */}
-        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="lg:hidden bg-black text-white p-2">
-          {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
+        <div className="flex items-center gap-2 lg:hidden">
+          <button 
+            onClick={() => setUser(null)}
+            className="font-bold uppercase text-[10px] border-2 border-black px-2 py-1"
+          >
+            Logout
+          </button>
+          <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="bg-black text-white p-2">
+            {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
+        </div>
       </nav>
 
       <div className="lg:grid lg:grid-cols-[240px_1fr] min-h-[calc(100vh-76px)]">
         {/* Sidebar (Desktop) */}
         <aside className="hidden lg:flex flex-col border-r-4 border-black bg-white">
           <NavItem name="Dashboard" icon={LayoutDashboard} />
-          <NavItem name="Supply" icon={Waves} />
+          {user === 'admin' && <NavItem name="Supply" icon={Waves} />}
           <NavItem name="Usage" icon={Droplets} />
           <NavItem name="Alerts" icon={AlertTriangle} />
-          <NavItem name="Reports" icon={BarChart3} />
+          {user === 'admin' && <NavItem name="Reports" icon={BarChart3} />}
           <NavItem name="Tips" icon={Info} />
           <div className="mt-auto p-6">
             <div className="bg-black text-white p-4 font-mono text-[10px] font-bold uppercase">
-              System Status: <span className="text-[#00E57A]">Online</span>
+              Role: <span className="text-[#FFE500]">{user}</span>
               <br />
-              Last Sync: {new Date().toLocaleTimeString()}
+              Status: <span className="text-[#00E57A]">Online</span>
             </div>
           </div>
         </aside>
@@ -825,10 +930,10 @@ export default function App() {
           <div className="lg:hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-sm pt-[76px]">
             <div className="bg-white border-b-4 border-black flex flex-col">
               <NavItem name="Dashboard" icon={LayoutDashboard} />
-              <NavItem name="Supply" icon={Waves} />
+              {user === 'admin' && <NavItem name="Supply" icon={Waves} />}
               <NavItem name="Usage" icon={Droplets} />
               <NavItem name="Alerts" icon={AlertTriangle} />
-              <NavItem name="Reports" icon={BarChart3} />
+              {user === 'admin' && <NavItem name="Reports" icon={BarChart3} />}
               <NavItem name="Tips" icon={Info} />
             </div>
           </div>
@@ -852,21 +957,15 @@ export default function App() {
       </div>
 
       {/* Mobile Bottom Tab Bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t-4 border-black grid grid-cols-6 z-50">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t-4 border-black grid grid-cols-4 z-50">
         <button onClick={() => setActiveTab('Dashboard')} className={`p-3 flex justify-center ${activeTab === 'Dashboard' ? 'bg-[#FFE500]' : ''}`}>
           <LayoutDashboard size={20} />
-        </button>
-        <button onClick={() => setActiveTab('Supply')} className={`p-3 flex justify-center ${activeTab === 'Supply' ? 'bg-[#FFE500]' : ''}`}>
-          <Waves size={20} />
         </button>
         <button onClick={() => setActiveTab('Usage')} className={`p-3 flex justify-center ${activeTab === 'Usage' ? 'bg-[#FFE500]' : ''}`}>
           <Droplets size={20} />
         </button>
         <button onClick={() => setActiveTab('Alerts')} className={`p-3 flex justify-center ${activeTab === 'Alerts' ? 'bg-[#FFE500]' : ''}`}>
           <AlertTriangle size={20} />
-        </button>
-        <button onClick={() => setActiveTab('Reports')} className={`p-3 flex justify-center ${activeTab === 'Reports' ? 'bg-[#FFE500]' : ''}`}>
-          <BarChart3 size={20} />
         </button>
         <button onClick={() => setActiveTab('Tips')} className={`p-3 flex justify-center ${activeTab === 'Tips' ? 'bg-[#FFE500]' : ''}`}>
           <Info size={20} />
